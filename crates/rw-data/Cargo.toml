@@ -1,0 +1,15 @@
+[package]
+name = "rw-data"
+description = "Red Wings data layer: XIVAPI v2 sheets, community breakpoint/unlock tables, loot dataset"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rw-core = { path = "../rw-core" }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+sha2 = "0.10"
