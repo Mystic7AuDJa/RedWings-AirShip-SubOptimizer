@@ -1,0 +1,31 @@
+[package]
+name = "red-wings"
+description = "Red Wings: Enterprise - FFXIV Free Company airship and submarine planner"
+version = "2.1.2"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "red_wings_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rw-app = { path = "../../crates/rw-app" }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
