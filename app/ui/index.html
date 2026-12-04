@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red Wings: Enterprise</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+  <div class="logo"><img src="img/icon.png" alt=""><span>Red Wings</span></div>
+  <nav class="tab-bar" id="tabBar">
+    <button data-tab="fleet" class="active" title="Fleet (1)"><i>⚓</i><span>Fleet</span></button>
+    <button data-tab="voyage" title="Voyage Planner (2)"><i>🧭</i><span>Voyage</span></button>
+    <button data-tab="optimizer" title="Optimizer (3)"><i>✨</i><span>Optimizer</span></button>
+    <button data-tab="leveling" title="Leveling (4)"><i>📈</i><span>Leveling</span></button>
+    <button data-tab="loot" title="Loot &amp; Prices (5)"><i>💰</i><span>Loot</span></button>
+    <button data-tab="airships" title="Airships (6)"><i>🎈</i><span>Airships</span></button>
+    <button data-tab="settings" title="Data &amp; Settings (7)"><i>⚙️</i><span>Settings</span></button>
+  </nav>
+  <div class="side-foot hint">Keys 1–7 switch tabs<br>Ctrl+Enter runs</div>
+</aside>
+<div class="workspace">
+<header class="header">
+  <div class="brand">
+    <h1>Red Wings: Enterprise</h1>
+    <p>FFXIV Free Company submarine and airship planner</p>
+  </div>
+  <div class="topright">
+    <div class="themes" id="themePicker" title="Theme"></div>
+    <button class="iconbtn" id="densityBtn" title="Compact / comfy layout">↕</button>
+    <div class="status" id="status"></div>
+    <button class="helpbtn" id="helpBtn" title="How to use Red Wings (F1)"><i>❓</i> Help</button>
+  </div>
+</header>
+<main>
+  <!-- FLEET -->
+  <section class="tab-content active" id="tab-fleet">
+    <div class="hero hero-submarine"><img src="img/submarine.webp" alt=""><div><h2>Submarine fleet</h2><p>Builds, ranks, unlocked sectors and parts for up to four submarines.</p></div></div>
+    <div class="toolbar">
+      <button class="btn" id="addSub">Add submarine</button>
+      <button class="btn ghost" id="importTracker">Import from SubmarineTracker…</button>
+      <span class="hint">Builds are saved automatically. Parts used in a build count as owned.</span>
+    </div>
+    <div id="fleetCards" class="cards"></div>
+
+    <details class="panel" id="unlockPanel">
+      <summary><h3>Unlocked sectors <span class="badge" id="unlockBadge"></span></h3></summary>
+      <div class="toolbar">
+        <label>Unlock everything a sub of rank <input type="number" id="unlockRank" min="1" max="145" value="50"> can reach along the unlock chain</label>
+        <button class="btn small" id="unlockToRank">Apply</button>
+        <button class="btn small ghost" id="unlockAll">Unlock all</button>
+        <button class="btn small ghost" id="unlockReset">Reset</button>
+      </div>
+      <div id="unlockMaps"></div>
+    </details>
+
+    <details class="panel" id="invPanel">
+      <summary><h3>Parts inventory <span class="badge" id="invBadge"></span></h3></summary>
+      <div class="seg" id="invVehicle">
+        <button data-v="sub" class="active">Submarine</button>
+        <button data-v="air">Airship</button>
+      </div>
+      <p class="hint">Quantities you own. Parts in saved fleet builds are counted automatically (at least 1). The optimizer can restrict build search to owned parts.</p>
+      <div id="invTable"></div>
+    </details>
+  </section>
+
+  <!-- VOYAGE -->
+  <section class="tab-content" id="tab-voyage">
+    <div class="hero hero-submarine"><img src="img/submarine.webp" alt=""><div><h2>Voyage planner</h2><p>Plot a submarine route and see time, range, EXP, loot value and costs.</p></div></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Vessel</h3>
+        <div class="row">
+          <label>Submarine <select id="vSub"></select></label>
+          <label>Rank <input type="number" id="vRank" min="1" max="145"></label>
+        </div>
+        <div id="vBuildPickers" class="pickers"></div>
+        <div id="vStats" class="stats"></div>
+        <h3>Map</h3>
+        <select id="vMap"></select>
+        <p class="hint">Click sectors on the chart or list (up to 5). Order matters for distance and time.</p>
+        <div id="vRoute" class="chips"></div>
+        <div class="toolbar">
+          <button class="btn small" id="vFastest">Fastest order within range</button>
+          <button class="btn small ghost" id="vClear">Clear</button>
+          <button class="btn small ghost" id="vSend">Use this sub in Optimizer</button>
+        </div>
+      </div>
+      <div class="panel">
+        <svg id="vChart" class="chart" viewBox="0 0 1000 1000"></svg>
+      </div>
+    </div>
+    <div class="panel" id="vResult"></div>
+    <div class="panel"><h3>Sectors on this map</h3><div id="vSectorList"></div></div>
+  </section>
+
+  <!-- OPTIMIZER -->
+  <section class="tab-content" id="tab-optimizer">
+    <div class="hero hero-submarine"><img src="img/submarine.webp" alt=""><div><h2>Route optimizer</h2><p>Search every route and build for the best gil or EXP per check-in.</p></div></div>
+    <div class="panel">
+      <h3>Search</h3>
+      <div class="form">
+        <label>Submarine <select id="oSub"></select></label>
+        <label>Rank <input type="number" id="oRank" min="1" max="145"></label>
+        <label>Build
+          <select id="oBuildMode">
+            <option value="search">Search all builds</option>
+            <option value="owned">Search owned parts only</option>
+            <option value="fixed">Use the sub's current build</option>
+          </select>
+        </label>
+        <label>Objective
+          <select id="oObjective">
+            <option value="GilPerHour">Gil per hour</option>
+            <option value="GilPerVoyage">Gil per voyage</option>
+            <option value="ExpPerHour">EXP per hour</option>
+            <option value="ExpPerVoyage">EXP per voyage</option>
+          </select>
+        </label>
+        <label>Check-in window (h) <input type="number" id="oWindow" min="0" step="6" value="24"></label>
+        <label>Max voyage (h, 0 = none) <input type="number" id="oMaxH" min="0" step="1" value="0"></label>
+        <label>Results <input type="number" id="oTop" min="1" max="100" value="15"></label>
+        <label class="check"><input type="checkbox" id="oModified" checked> Allow modified (+) parts</label>
+        <label class="check"><input type="checkbox" id="oUnlocked" checked> Only unlocked sectors</label>
+        <label class="check"><input type="checkbox" id="oDistinct" checked> One build per route</label>
+      </div>
+      <div class="maps" id="oMaps"></div>
+      <div class="toolbar">
+        <button class="btn" id="oRun">Find best routes</button>
+        <span class="hint" id="oInfo"></span>
+      </div>
+    </div>
+    <div class="panel"><div id="oResults"></div></div>
+  </section>
+
+  <!-- LEVELING -->
+  <section class="tab-content" id="tab-leveling">
+    <div class="hero hero-submarine"><img src="img/submarine.webp" alt=""><div><h2>Submarine leveling</h2><p>A voyage-by-voyage plan from your rank to the target.</p></div></div>
+    <div class="panel">
+      <h3>Leveling plan</h3>
+      <div class="form">
+        <label>Submarine <select id="lSub"></select></label>
+        <label>From rank <input type="number" id="lFrom" min="1" max="145" value="1"></label>
+        <label>Current EXP <input type="number" id="lExp" min="0" value="0"></label>
+        <label>Target rank <input type="number" id="lTo" min="2" max="145" value="90"></label>
+        <label>Check-in window (h) <input type="number" id="lWindow" min="0" step="6" value="24"></label>
+        <label>Keep build if within (%) <input type="number" id="lSwap" min="0" max="50" value="5"></label>
+        <label class="check"><input type="checkbox" id="lModified" checked> Allow modified parts</label>
+        <label class="check"><input type="checkbox" id="lOwned"> Owned parts only</label>
+        <label class="check"><input type="checkbox" id="lUnlockFirst" checked> Prioritise unlocks (map and sub-slot sectors first)</label>
+        <label class="check"><input type="checkbox" id="lFromFleet" checked> Start from my unlocked sectors</label>
+      </div>
+      <div class="toolbar"><button class="btn" id="lRun">Plan</button><span class="hint" id="lInfo"></span></div>
+      <p class="hint">Greedy plan: each voyage takes the route and build with the most EXP per check-in window. It assumes surveying a sector unlocks its children, which matches the unlock table but is not confirmed as guaranteed in game data.</p>
+    </div>
+    <div class="panel"><div id="lResults"></div></div>
+  </section>
+
+  <!-- LOOT & PRICES -->
+  <section class="tab-content" id="tab-loot">
+    <div class="hero hero-submarine"><img src="img/submarine.webp" alt=""><div><h2>Loot and prices</h2><p>Submarine loot odds per sector, valued with your marketboard prices.</p></div></div>
+    <div class="panel">
+      <h3>Prices</h3>
+      <div class="toolbar">
+        <button class="btn" id="pRefresh">Refresh prices</button>
+        <button class="btn ghost" id="pForce">Force refresh</button>
+        <span class="hint" id="pInfo"></span>
+      </div>
+      <p class="hint">Each item is valued at the better of the NPC vendor price and the after-tax marketboard price. Salvaged jewelry is vendor-only. Prices older than 24 hours are ignored.</p>
+      <input type="search" id="pFilter" placeholder="Filter items">
+      <div id="pTable" class="scroll"></div>
+    </div>
+    <div class="panel">
+      <h3>Sector loot</h3>
+      <div class="row">
+        <label>Map <select id="slMap"></select></label>
+        <label>Sector <select id="slSector"></select></label>
+        <label>Submarine (for odds) <select id="slSub"></select></label>
+      </div>
+      <div id="slResult"></div>
+    </div>
+  </section>
+
+  <!-- AIRSHIPS -->
+  <section class="tab-content" id="tab-airships">
+    <div class="hero hero-airship"><img src="img/airship.webp" alt=""><div><h2>Airships</h2><p>Sea of Clouds routes, builds, discovery tree and leveling.</p></div></div>
+    <div class="panel warn">
+      <strong>Airship voyage times are community-derived.</strong>
+      Range and time use the formula from the SE forum Airship Guide (2015), calibrated to the game sheets: it matches 80 of 81 posted route ranges and the posted Sector 24 trip times to the minute. Item lists per sector come from Teamcraft (which items drop where, no drop rates or quantities), so airship gil is not estimated. The discovery tree comes from the community chart; the discovery chance per visit is roughly 1 in 3.
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Airship build</h3>
+        <label>Rank <input type="number" id="aRank" min="1" max="50" value="50"></label>
+        <div id="aPickers" class="pickers"></div>
+        <div id="aStats" class="stats"></div>
+        <div id="aMeta" class="meta"></div>
+        <h3>Route</h3>
+        <p class="hint">Click sectors on the chart or table (up to 5).</p>
+        <div id="aRoute" class="chips"></div>
+        <div class="toolbar">
+          <button class="btn small" id="aFastest">Fastest order</button>
+          <button class="btn small ghost" id="aClear">Clear</button>
+        </div>
+        <div id="aResult"></div>
+      </div>
+      <div class="panel">
+        <svg id="aChart" class="chart" viewBox="0 0 1000 1000"></svg>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Find routes</h3>
+      <div class="form">
+        <label>Build
+          <select id="aBuildMode"><option value="search">Search all builds</option><option value="fixed">Use the build above</option></select>
+        </label>
+        <label>Objective
+          <select id="aObjective"><option value="exp_per_hour">EXP per hour (leveling)</option><option value="exp_per_voyage">EXP per voyage</option><option value="fastest">Fastest voyages</option></select>
+        </label>
+        <label>Check-in window (h) <input type="number" id="aWindow" value="24" min="0" step="6"></label>
+        <label>Max voyage (h, 0 = none) <input type="number" id="aMaxH" value="0" min="0"></label>
+        <label class="check"><input type="checkbox" id="aUnlockedOnly" checked> Only unlocked sectors</label>
+      </div>
+      <div class="toolbar"><button class="btn" id="aRun">Search</button><span class="hint" id="aInfo"></span></div>
+      <div id="aResults"></div>
+    </div>
+    <div class="panel">
+      <h3>Airship leveling plan</h3>
+      <div class="form">
+        <label>From rank <input type="number" id="alFrom" min="1" max="49" value="1"></label>
+        <label>Current EXP <input type="number" id="alExp" min="0" value="0"></label>
+        <label>Target rank <input type="number" id="alTo" min="2" max="50" value="50"></label>
+        <label>Check-in window (h) <input type="number" id="alWindow" min="0" step="6" value="24"></label>
+        <label>Keep build if within (%) <input type="number" id="alSwap" min="0" max="50" value="5"></label>
+        <label class="check"><input type="checkbox" id="alUnlockFirst" checked> Prioritise discovering new sectors</label>
+        <label class="check"><input type="checkbox" id="alFromMine" checked> Start from my discovered sectors</label>
+      </div>
+      <div class="toolbar"><button class="btn" id="alRun">Plan</button><span class="hint" id="alInfo"></span></div>
+      <p class="hint">Assumes each visit to a parent sector discovers its children. Community reports put the real chance near 1 in 3, so expect discovery steps to take a few voyages longer.</p>
+      <div id="alResults"></div>
+    </div>
+    <div class="panel">
+      <h3>Sea of Clouds sectors <span class="badge" id="aUnlockBadge"></span></h3>
+      <div class="toolbar">
+        <label>Discover everything an airship of rank <input type="number" id="aUnlockRank" min="1" max="50" value="50" style="width:70px"> can reach</label>
+        <button class="btn small" id="aUnlockToRank">Apply</button>
+        <button class="btn small ghost" id="aUnlockAll">Treat all as unlocked</button>
+        <button class="btn small ghost" id="aUnlockReset">Reset to start</button>
+      </div>
+      <div id="aSectors" class="scroll"></div>
+      <p class="hint">Community notes (unconfirmed): each sector is discovered by voyaging to its parent in the tree above, roughly 1 in 3 per visit. The 2nd airship slot opens with a rising chance from rank 20 (Sector 08 often cited). Rank-50 sectors need Surveillance 90 and give no base EXP. Performance ratings add 0/50/100/150% EXP; their thresholds are unknown, so the planner counts base EXP only.</p>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="tab-content" id="tab-settings">
+    <div class="grid2">
+      <div class="panel">
+        <h3>Game data</h3>
+        <div id="dInfo"></div>
+        <div class="toolbar">
+          <button class="btn" id="dCheck">Check for update</button>
+          <button class="btn ghost" id="dRefresh">Refresh data now</button>
+        </div>
+        <div id="dWarnings" class="hint"></div>
+      </div>
+      <div class="panel">
+        <h3>Price source</h3>
+        <div class="form one">
+          <label>Source
+            <select id="sSource">
+              <option value="ascian">Ascian Marketboard (local database)</option>
+              <option value="universalis">Universalis (direct)</option>
+              <option value="none">Vendor prices only</option>
+            </select>
+          </label>
+          <label>Ascian database <span class="inline"><input type="text" id="sAscianPath" placeholder="auto-detect"><button class="btn small ghost" id="sBrowse">Browse…</button><button class="btn small ghost" id="sInspect">Inspect</button></span></label>
+          <label>World (Universalis) <input type="text" id="sWorld"></label>
+          <label>World id (Ascian) <input type="number" id="sWorldId"></label>
+          <label>Custom Ascian SQL (optional) <textarea id="sSql" rows="3" placeholder="SELECT min_price, median_sale, units_per_day, updated_at FROM … WHERE item_id = ?1"></textarea></label>
+        </div>
+        <div id="sInspectOut" class="hint"></div>
+      </div>
+      <div class="panel">
+        <h3>Valuation and costs</h3>
+        <div class="form one">
+          <label>Market price statistic
+            <select id="sStat">
+              <option value="MinListing">Cheapest listing</option>
+              <option value="RecentSale">Recent sale</option>
+              <option value="Lower">Lower of the two</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="sUseMarket"> Use marketboard prices</label>
+          <label>Market tax % <input type="number" id="sTax" step="0.5"></label>
+          <label>Thin market below (units/day) <input type="number" id="sMinVel" step="0.5"></label>
+          <label>Thin market price factor <input type="number" id="sHaircut" step="0.05" min="0" max="1"></label>
+          <label>Favor second reward weight (0-1) <input type="number" id="sSecond" step="0.1" min="0" max="1"></label>
+          <label>Ceruleum Tank value (gil) <input type="number" id="sTank" step="10"></label>
+          <label>Repair kit value (blank = market) <input type="number" id="sKit" step="10"></label>
+          <label>Default check-in window (h) <input type="number" id="sWindow" step="6"></label>
+        </div>
+        <div class="toolbar"><button class="btn" id="sSave">Save settings</button><span class="hint" id="sSaved"></span></div>
+      </div>
+      <div class="panel">
+        <h3>Sources and credits</h3>
+        <ul id="dSources" class="sources"></ul>
+        <p class="hint">Formulas follow SubmarineTracker by Infiziert90 (MIT). Loot odds come from community-uploaded voyage records and are biased toward strong builds. FINAL FANTASY XIV © SQUARE ENIX. Not affiliated with Square Enix.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+</div>
+</div>
+<!-- QUICK TOUR (first open) -->
+<div class="modal-back" id="tourBack" hidden>
+  <div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <button class="xbtn" id="tourX" title="Close (Esc)">✕</button>
+    <h2 id="tourTitle"></h2>
+    <div class="tour-body" id="tourBody"></div>
+    <div class="tour-foot">
+      <div class="dots" id="tourDots"></div>
+      <div class="tour-btns">
+        <button class="btn ghost" id="tourSkip">Skip</button>
+        <button class="btn ghost" id="tourPrev">Back</button>
+        <button class="btn" id="tourNext">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW TO USE (Help button) -->
+<div class="modal-back" id="helpBack" hidden>
+  <div class="helpdlg" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="help-head">
+      <div>
+        <h2 id="helpTitle"><i>❓</i> How to Use Red Wings: Enterprise</h2>
+        <p>A Free Company submarine and airship planner for FFXIV. Formulas from SubmarineTracker, game data from XIVAPI v2 and Teamcraft, prices from Ascian Marketboard or Universalis. <a href="#" id="helpTour">Take the quick tour ›</a></p>
+      </div>
+      <button class="xbtn" id="helpX" title="Close (Esc)">✕</button>
+    </div>
+    <div class="help-body">
+      <section>
+        <h4>⚓ Fleet</h4>
+        <p>Add up to four submarines with <b>Add submarine</b>. Set each sub's rank and its four parts; the card shows the build code (like <b>WSUC</b>) and its Surveillance, Retrieval, Speed, Range and Favor.</p>
+        <p>· <b>Unlocked sectors</b>: tick the sectors you have, or use <b>Apply</b> to unlock everything a sub of that rank can reach along the unlock chain. <b>Unlock all</b> and <b>Reset</b> do what they say.</p>
+        <p>· <b>Parts inventory</b>: how many of each part you own, for submarines and airships. Parts in saved builds count automatically. The optimizer can limit its build search to these.</p>
+        <p>· <b>Import from SubmarineTracker…</b> reads an existing SubmarineTracker setup.</p>
+      </section>
+      <section>
+        <h4>🧭 Voyage planner</h4>
+        <p>Pick a sub and a map, then click sectors to add them in order. You get the voyage time, distance against range, guaranteed EXP, loot tier odds, Favor and the most valuable items per stop. A route over range is flagged.</p>
+        <p>· <b>Fastest order within range</b> reorders the stops for you. <b>Clear</b> starts over, and <b>📋 Copy</b> gives a one-line summary for your FC chat.</p>
+      </section>
+      <section>
+        <h4>✨ Optimizer</h4>
+        <p>Searches every route on the maps you tick for <b>Gil per hour</b>, <b>Gil per voyage</b>, <b>EXP per hour</b> or <b>EXP per voyage</b>.</p>
+        <p>· <b>Build</b>: search all builds, only parts you own, or keep the sub's current build.</p>
+        <p>· <b>Check-in window</b>: how often you log in. Voyages are rounded up to your next check-in, so a 13 h route on a 12 h window counts as 24 h. <b>Max voyage</b> caps the trip length.</p>
+        <p>· Click a result to open it in the voyage planner.</p>
+      </section>
+      <section>
+        <h4>📈 Leveling</h4>
+        <p>Builds a step-by-step plan from one rank (and current EXP) to a target rank: which build and route to run at each step, and how many voyages. It unlocks new sectors as soon as it can. <b>Keep build if within</b> stops it swapping parts for a tiny gain.</p>
+      </section>
+      <section>
+        <h4>💰 Loot and prices</h4>
+        <p>· <b>Prices</b>: the value used for every item, the higher of vendor price and market price after tax. Prices more than 24 hours old are ignored, and thin markets are discounted. <b>Refresh prices</b> pulls new ones; <b>Force refresh</b> ignores the cache.</p>
+        <p>· <b>Sector loot</b>: pick a map and sector to see its tier 1, 2 and 3 pools with drop rates. Odds come from community voyage records and lean toward strong builds.</p>
+      </section>
+      <section>
+        <h4>🎈 Airships</h4>
+        <p>Same tools for airships: a build with stats, a route planner, a route search (EXP per hour, EXP per voyage or fastest), a leveling plan, and the <b>discovery tree</b> showing which sector each one is discovered from. Item lists come from Teamcraft.</p>
+      </section>
+      <section>
+        <h4>⚙️ Settings and data</h4>
+        <p>· <b>Game data</b>: <b>Check for update</b> compares against XIVAPI; <b>Refresh data now</b> downloads the latest sheets.</p>
+        <p>· <b>Price source</b>: Ascian Marketboard (its local database, read-only), Universalis directly, or vendor prices only. <b>Inspect</b> shows which Ascian tables were found.</p>
+        <p>· <b>Valuation and costs</b>: market tax, thin-market rules, Ceruleum and repair kit values, and the default check-in window.</p>
+      </section>
+      <section>
+        <h4>🎨 Shortcuts and looks</h4>
+        <p>· Keys <b>1–7</b> jump between tabs. <b>Ctrl+Enter</b> runs the current tab's main action. <b>F1</b> opens this help, <b>Esc</b> closes it.</p>
+        <p>· The coloured dots at the top switch themes. <b>↕</b> switches between comfy and compact layout.</p>
+      </section>
+    </div>
+    <div class="help-foot"><button class="btn" id="helpOk">Got it</button></div>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
