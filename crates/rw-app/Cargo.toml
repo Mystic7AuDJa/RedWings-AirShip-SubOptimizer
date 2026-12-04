@@ -1,0 +1,16 @@
+[package]
+name = "rw-app"
+description = "Red Wings application layer: state, settings and the command dispatcher shared by the desktop app and the dev server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rw-core = { path = "../rw-core" }
+rw-data = { path = "../rw-data" }
+rw-prices = { path = "../rw-prices" }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+rusqlite.workspace = true
+rmp-serde.workspace = true
