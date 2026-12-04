@@ -146,6 +146,16 @@ cargo tauri build          # NSIS installer in target\release\bundle\nsis
 * Windows exe: compiles and links (GUI subsystem, icon resource, only system DLLs + WebView2Loader.dll). **Not yet launched on Windows.**
 * Ascian adapter: tested against a synthetic schema only. If detection misses on your database, run **Inspect** and open an issue with what it shows.
 
+## Troubleshooting
+
+* **SmartScreen says "Windows protected your PC"**: the installer isn't code-signed. Click **More info → Run anyway**, or check the SHA-256 on the release page first (`Get-FileHash .\FFXIV-RedWings-Enterprise-Setup-<version>.exe`).
+* **Blank or white window on start**: the WebView2 Runtime is missing (can happen on Windows 10). Re-run the installer and accept the download page, or install the Evergreen runtime from Microsoft and start the app again. Portable copy: keep `WebView2Loader.dll` next to `red-wings.exe`.
+* **Installer can't replace files**: close Red Wings (and any `redwings-cli.exe` window) and run it again. It tries to close a running copy, but a hung process can hold the exe.
+* **Ascian prices don't show**: run an Ascian scan first (prices older than 24 h are ignored), then **Inspect** in Data & Settings. If no listings/sales tables are detected, browse to the database by hand or use **Custom Ascian SQL**. Red Wings only reads that file; if a refresh fails while Ascian is scanning, wait for the scan to finish and refresh again.
+* **Universalis prices fail**: check the connection and the world/DC in Data & Settings. The last good prices stay cached for 24 h; after that, items fall back to vendor value.
+* **SubmarineTracker import finds nothing**: browse to `submarine-sqlite.db` in the plugin's config folder (Dalamud keeps plugin configs under `%APPDATA%\XIVLauncher\pluginConfigs\`) and make sure the game has saved your subs at least once with the plugin running.
+* **Start over**: close the app and rename or delete `%APPDATA%\RedWingsEnterprise\` (fleet, settings and price cache). The uninstaller's "Also delete my fleet, settings and price cache" box does the same.
+
 ## Known limits
 
 * **Airships**: times and Range use a community formula (SE forum Airship Guide, 2015) calibrated to the sheets: it matches 80 of 81 posted route ranges and the posted Sector 24 trips to the minute. Item lists per sector come from Teamcraft, but there are no drop rates, so airship gil is not estimated. The discovery tree comes from the community chart (not game data); discovery chance is roughly 1 in 3 per visit, while the leveling plan assumes each visit discovers.
